@@ -9,3 +9,8 @@ android/local.properties
 *.keystore
 android/personal.properties
 pruebas/.worker.mjs
+android/firma/
+android/salida/
+android/build-sin-gradle/
+web/descargas/
+landing/laboratorio.ia.apk

@@ -1751,7 +1751,9 @@ let currentAdminHoja = null;
     return `<div class="panel">
         <h3>App Android</h3>
         <p class="tenue" style="font-size:13px;margin:0 0 4px">${hayNueva
-          ? `Hay una versión nueva: <b>${esc(apk.version)}</b> (tienes ${esc(instalada)}). Se instala encima y conservas tu sesión.`
+          ? (mayor('1.6.0', instalada)
+            ? `Hay una versión nueva: <b>${esc(apk.version)}</b> (tienes ${esc(instalada)}). Esta vez cambió la firma de la app: <b>desinstala primero la que tienes</b> y luego instala la nueva. Tus conversaciones están en tu cuenta, solo tendrás que volver a entrar.`
+            : `Hay una versión nueva: <b>${esc(apk.version)}</b> (tienes ${esc(instalada)}). Se instala encima y conservas tu sesión.`)
           : `Instala laboratorio.ia ${esc(apk.version)} en este teléfono (${apk.tamanoKB} KB): notificaciones al terminar, descargas en PDF y acceso directo.`}</p>
         <p class="tenue" style="font-size:12px;margin:0">Android te pedirá permitir instalar desde el navegador la primera vez.</p>
         <div class="fila-botones"><a class="btn chico rojo" href="${esc(app ? apk.espejo : apk.url)}"${app ? '' : ' download'}>↓ ${hayNueva ? 'Actualizar la app' : 'Descargar APK'}</a></div>

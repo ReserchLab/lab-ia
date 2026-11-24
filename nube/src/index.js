@@ -21,7 +21,7 @@ var TERMINOS_VERSION = "2026-11-23";
 
 var PLANES_CON_API = ["laboratorio", "instituto", "total", "admin", "clave_propia"];
 
-var APK = { version: "1.5.1", tamanoKB: 138, url: "https://lab-ia.reserchlab.workers.dev/descargar", espejo: "https://labia-ciencia.pages.dev/laboratorio.ia.apk" };
+var APK = { version: "1.6.0", tamanoKB: 143, url: "https://lab-ia.reserchlab.workers.dev/descargar", espejo: "https://labia-ciencia.pages.dev/laboratorio.ia.apk" };
 
 async function resumenPlan(env, usuario) {
   const { plan, estado, periodo_fin } = await planDe(env, usuario);

@@ -7,6 +7,7 @@ import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
+import android.content.ContentValues;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
@@ -18,12 +19,17 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
+import android.print.PrintAttributes;
+import android.print.PrintDocumentAdapter;
+import android.print.PrintManager;
+import android.provider.MediaStore;
 import android.text.InputType;
 import android.view.ViewGroup;
 import android.webkit.CookieManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.JsPromptResult;
 import android.webkit.JsResult;
+import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
@@ -37,7 +43,11 @@ import android.widget.Toast;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.OutputStream;
 import java.net.HttpURLConnection;
+import java.nio.charset.StandardCharsets;
 import java.net.Inet4Address;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
@@ -62,6 +72,11 @@ public class MainActivity extends Activity {
     static final String CONEXION = "file:///android_asset/conexion.html";
     private static final int PERMISO_TERMUX = 7;
     private static final int PERMISOS_INICIO = 8;
+    private static final int ELEGIR_ARCHIVOS = 9;
+    /** Respuesta pendiente del <input type="file"> de la web (hay que contestarla siempre, aunque sea con null). */
+    private ValueCallback<Uri[]> archivosPendientes;
+    /** WebView fuera de pantalla para imprimir o guardar como PDF (se mantiene viva mientras dura la impresión). */
+    private WebView hojaImpresion;
     static final String TERMUX_PERMISO = "com.termux.permission.RUN_COMMAND";
     static final String CANAL = "respuestas";
     private boolean autoEncendido = false;
@@ -109,6 +124,10 @@ public class MainActivity extends Activity {
             @Override public boolean onJsPrompt(WebView view, String url, String message, String def, JsPromptResult result) {
                 return dialogo(message, def == null ? "" : def, result, result, true);
             }
+            /** Botón 📎 de la web: abre el selector de archivos de Android (uno o varios). */
+            @Override public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
+                return elegirArchivos(callback, params != null && params.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE);
+            }
         });
         web.addJavascriptInterface(new Puente(), "CardonApp");
         setContentView(web, new ViewGroup.LayoutParams(-1, -1));
@@ -116,6 +135,97 @@ public class MainActivity extends Activity {
         pedirPermisos();
         aplicarServidorInicial();
         conectar();
+    }
+
+    boolean elegirArchivos(ValueCallback<Uri[]> callback, boolean varios) {
+        if (archivosPendientes != null) archivosPendientes.onReceiveValue(null);
+        archivosPendientes = callback;
+        Intent i = new Intent(Intent.ACTION_GET_CONTENT);
+        i.addCategory(Intent.CATEGORY_OPENABLE);
+        i.setType("*/*");
+        if (varios) i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+        try {
+            startActivityForResult(Intent.createChooser(i, "Adjuntar a laboratorio.ia"), ELEGIR_ARCHIVOS);
+            return true;
+        } catch (Exception e) {
+            archivosPendientes = null;
+            Toast.makeText(this, "No hay una app para elegir archivos", Toast.LENGTH_LONG).show();
+            return false;
+        }
+    }
+
+    @Override protected void onActivityResult(int codigo, int resultado, Intent datos) {
+        super.onActivityResult(codigo, resultado, datos);
+        if (codigo != ELEGIR_ARCHIVOS || archivosPendientes == null) return;
+        Uri[] elegidos = null;
+        if (resultado == RESULT_OK && datos != null) {
+            if (datos.getClipData() != null) {
+                ClipData c = datos.getClipData();
+                elegidos = new Uri[c.getItemCount()];
+                for (int k = 0; k < c.getItemCount(); k++) elegidos[k] = c.getItemAt(k).getUri();
+            } else if (datos.getData() != null) {
+                elegidos = new Uri[]{datos.getData()};
+            }
+        }
+        archivosPendientes.onReceiveValue(elegidos);
+        archivosPendientes = null;
+    }
+
+    /** Guarda texto (Markdown, BibTeX, CSV…) en Descargas. */
+    void guardarTexto(String nombre, String texto, String tipo) {
+        String limpio = nombre == null ? "laboratorio-ia.txt" : nombre.replaceAll("[\\\\/:*?\"<>|]", "_");
+        String mime = tipo == null || tipo.isEmpty() ? "text/plain" : tipo;
+        try {
+            byte[] bytes = (texto == null ? "" : texto).getBytes(StandardCharsets.UTF_8);
+            if (Build.VERSION.SDK_INT >= 29) {
+                ContentValues v = new ContentValues();
+                v.put(MediaStore.Downloads.DISPLAY_NAME, limpio);
+                v.put(MediaStore.Downloads.MIME_TYPE, mime);
+                Uri destino = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
+                if (destino == null) throw new Exception("sin acceso a Descargas");
+                try (OutputStream o = getContentResolver().openOutputStream(destino)) { o.write(bytes); }
+            } else {
+                File dir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
+                dir.mkdirs();
+                try (FileOutputStream o = new FileOutputStream(new File(dir, limpio))) { o.write(bytes); }
+            }
+            Toast.makeText(this, "Guardado en Descargas/" + limpio, Toast.LENGTH_LONG).show();
+        } catch (Exception e) {
+            Toast.makeText(this, "No se pudo guardar: " + e.getMessage(), Toast.LENGTH_LONG).show();
+        }
+    }
+
+    /** Abre el diálogo de impresión de Android con el HTML de la respuesta (desde ahí se guarda como PDF). */
+    void imprimirPdf(String html, String nombre, String base) {
+        final String titulo = nombre == null || nombre.isEmpty() ? "laboratorio-ia.pdf" : nombre;
+        hojaImpresion = new WebView(this);
+        hojaImpresion.getSettings().setJavaScriptEnabled(false);
+        hojaImpresion.setWebViewClient(new HojaLista(this, titulo));
+        hojaImpresion.loadDataWithBaseURL(base, html == null ? "" : html, "text/html", "UTF-8", null);
+    }
+
+    void imprimirHoja(WebView vista, String titulo) {
+        try {
+            PrintManager pm = (PrintManager) getSystemService(Context.PRINT_SERVICE);
+            PrintDocumentAdapter adaptador = vista.createPrintDocumentAdapter(titulo);
+            PrintAttributes atributos = new PrintAttributes.Builder().setMediaSize(PrintAttributes.MediaSize.ISO_A4).build();
+            pm.print(titulo, adaptador, atributos);
+        } catch (Exception e) {
+            Toast.makeText(this, "No se pudo abrir la impresión: " + e.getMessage(), Toast.LENGTH_LONG).show();
+        }
+    }
+
+    /** Cuando la hoja termina de cargar, se manda a imprimir (clase estática: ver nota del d8 en construir.sh). */
+    static class HojaLista extends WebViewClient {
+        private final MainActivity actividad;
+        private final String titulo;
+        private boolean hecho = false;
+        HojaLista(MainActivity actividad, String titulo) { this.actividad = actividad; this.titulo = titulo; }
+        @Override public void onPageFinished(WebView vista, String url) {
+            if (hecho) return;
+            hecho = true;
+            actividad.imprimirHoja(vista, titulo);
+        }
     }
 
     /** Colores nativos del tema (barras del sistema y fondo) para que coincidan con la interfaz web. */
@@ -457,6 +567,15 @@ public class MainActivity extends Activity {
                     Toast.makeText(MainActivity.this, "No se pudo descargar: " + e.getMessage(), Toast.LENGTH_LONG).show();
                 }
             });
+        }
+
+        /** Exportar respuesta: guarda Markdown, BibTeX, etc. en Descargas. */
+        @JavascriptInterface public void guardarTexto(String nombre, String texto, String tipo) {
+            runOnUiThread(() -> MainActivity.this.guardarTexto(nombre, texto, tipo));
+        }
+        /** Exportar respuesta: diálogo de impresión de Android, desde el que se guarda como PDF. */
+        @JavascriptInterface public void imprimirPdf(String html, String nombre, String base) {
+            runOnUiThread(() -> MainActivity.this.imprimirPdf(html, nombre, base));
         }
 
         @JavascriptInterface public void copiar(String texto) {
