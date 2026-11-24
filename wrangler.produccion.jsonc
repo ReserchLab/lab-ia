@@ -1,0 +1,28 @@
+{
+  // Despliegue de producción de laboratorio.ia (cuenta reserchlab).
+  // Es la misma app que wrangler.jsonc, con los IDs reales de D1 y KV para no crear recursos nuevos.
+  // Secretos que debe tener el Worker (wrangler secret put …): CLAVE_MAESTRA, STRIPE_SECRET_KEY,
+  // STRIPE_WEBHOOK_SECRET, BREVO_API_KEY, CORREO_REMITENTE, CF_ACCOUNT_ID, CF_API_TOKEN, APK_CODIGO.
+  //
+  // FreeLLMAPI del negocio (instancia propia, siempre encendida, con claves DE PAGO):
+  //   FREELLMAPI_URL        secreto, p. ej. https://ia.tudominio.com/v1   (termina en /v1)
+  //   FREELLMAPI_KEY        secreto, la clave unificada freellmapi-…
+  //   FREELLMAPI_COMERCIAL  "si" solo si esa instancia usa únicamente claves de pago o con licencia
+  //                         comercial; sin esto, solo el admin la usa y lxs clientxs van a Workers AI.
+  //   FREELLMAPI_SELECTORES opcional, p. ej. {"razonamiento":"fusion","investigar":"fusion","rapido":"auto"}
+  // ADMIN_CORREO           correo que puede quedar como admin en un despliegue nuevo.
+  // MODO_COMERCIAL         "si"/"no" para forzarlo; por defecto se activa si hay STRIPE_SECRET_KEY.
+  "$schema": "https://unpkg.com/wrangler@4.145.0/config-schema.json",
+  "name": "lab-ia",
+  "main": "nube/src/index.js",
+  "compatibility_date": "2026-10-01",
+  "build": { "command": "node nube/empaquetar-skills.mjs" },
+  "assets": { "directory": "./web", "binding": "ASSETS" },
+  "ai": { "binding": "AI" },
+  "d1_databases": [{ "binding": "DB", "database_name": "lab-ia", "database_id": "dbfce5ed-9f41-4039-a082-3bdab4ffd50c" }],
+  "kv_namespaces": [{ "binding": "MEDIA", "id": "3dee04488a39486197a279d7a9700b26" }],
+  "vars": { "REPO": "https://github.com/ReserchLab/lab-ia" },
+  "triggers": { "crons": ["* * * * *"] },
+  "rules": [{ "type": "Text", "globs": ["**/*.py"], "fallthrough": true }],
+  "observability": { "enabled": true, "logs": { "enabled": true, "invocation_logs": true } }
+}

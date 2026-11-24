@@ -118,20 +118,60 @@ async function revisarAfirmaciones(gateway, modelo, respuesta, fuentes) {
   throw new Error('el verificador no devolvió un JSON válido');
 }
 
+const normDoi = d => String(d || '').toLowerCase().replace(/^https?:\/\/(dx\.)?doi\.org\//, '').replace(/[.,;:)\]]+$/, '');
+
+/**
+ * Referencias que el modelo escribió por su cuenta, fuera de las fuentes encontradas:
+ * DOIs sueltos en el texto y citas tipo «Apellido et al., 2019» sin un [n] al lado.
+ * Son justo las que pueden ser inventadas, así que no cuentan como verificadas.
+ */
+export function referenciasSueltas(texto, fuentes = []) {
+  const t = String(texto || '');
+  const propios = new Set(fuentes.map(f => normDoi(f.doi)).filter(Boolean));
+  const dois = [...new Set([...t.matchAll(/\b10\.\d{4,9}\/[^\s"'<>\]\[)(,;]+/g)].map(m => normDoi(m[0])))].filter(d => !propios.has(d));
+  const autores = [];
+  for (const m of t.matchAll(/\b([A-ZÁÉÍÓÚÑÜ][\p{Ll}'’-]+(?:\s(?:y|and|&)\s[A-ZÁÉÍÓÚÑÜ][\p{Ll}'’-]+)?)\s+(?:et\s+al\.?|y\s+col\.?)[^.\n\[]{0,60}?\b((?:19|20)\d{2})\b(?!\s*\]|\s*\[\d)/gu)) {
+    const despues = t.slice(m.index + m[0].length, m.index + m[0].length + 12);
+    if (/^\s*\)?\s*\[\d/.test(despues)) continue; // ya lleva su [n]
+    autores.push(`${m[1]} et al., ${m[2]}`);
+  }
+  return { dois, autores: [...new Set(autores)].slice(0, 20) };
+}
+
+async function comprobarDoiSuelto(doi) {
+  try {
+    const d = await red.pedir(`https://api.crossref.org/works/${encodeURIComponent(doi)}?mailto=lab@cardon.app`);
+    return { doi, existe: true, titulo: (d.message?.title || [])[0] || '' };
+  } catch (err) {
+    return { doi, existe: /404/.test(err.message) ? false : null };
+  }
+}
+
 /**
  * Verificación automática de una respuesta con fuentes.
  * completa = además revisa cada afirmación contra el texto de las fuentes (usa un modelo).
+ *
+ * Estados:
+ *  - verificada: cita al menos una fuente [n], todas existen y abren, y no hay referencias sueltas.
+ *  - parcial:    algunas fuentes no se pudieron comprobar, o hay referencias escritas sin [n].
+ *  - revisar:    citas a fuentes que no existen, enlaces rotos, DOIs inexistentes o afirmaciones sin respaldo.
+ *  - sin_citas:  la respuesta no cita ninguna fuente, así que no hay nada verificado.
  */
 export async function verificar({ respuesta, fuentes, completa, gateway, modelo }) {
   const usadas = citasDe(respuesta);
   const numeros = new Set(fuentes.map(f => f.n));
   const inexistentes = usadas.filter(n => !numeros.has(n));
   const citadas = fuentes.filter(f => usadas.includes(f.n));
-  const enlaces = await Promise.all(citadas.map(comprobarFuente));
+  const sueltas = referenciasSueltas(respuesta, fuentes);
+  const [enlaces, doisSueltos] = await Promise.all([
+    Promise.all(citadas.map(comprobarFuente)),
+    Promise.all(sueltas.dois.slice(0, 6).map(comprobarDoiSuelto)),
+  ]);
   const v = {
     fecha: Date.now(),
     citas: { usadas, inexistentes, sinUsar: fuentes.filter(f => !usadas.includes(f.n)).map(f => f.n) },
     enlaces,
+    sueltas: { dois: doisSueltos, autores: sueltas.autores },
   };
   if (completa && citadas.length) {
     try {
@@ -145,7 +185,11 @@ export async function verificar({ respuesta, fuentes, completa, gateway, modelo 
   }
   const ok = enlaces.filter(e => e.ok).length;
   const malas = (v.afirmaciones || []).filter(a => a.veredicto === 'no_respaldada' || a.veredicto === 'sin_cita').length;
-  v.estado = inexistentes.length || enlaces.some(e => e.enlace === 'roto' || e.doi === 'no existe') || malas ? 'revisar'
-    : ok === enlaces.length ? 'verificada' : 'parcial';
+  const doiFalso = doisSueltos.some(d => d.existe === false);
+  const haySueltas = doisSueltos.length > 0 || sueltas.autores.length > 0;
+  v.estado = !usadas.length && !haySueltas ? 'sin_citas'
+    : inexistentes.length || enlaces.some(e => e.enlace === 'roto' || e.doi === 'no existe') || doiFalso || malas ? 'revisar'
+    : !usadas.length ? 'revisar' // solo trae referencias escritas por el modelo, ninguna de las fuentes
+    : ok === enlaces.length && !haySueltas ? 'verificada' : 'parcial';
   return v;
 }

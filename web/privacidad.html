@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Aviso de privacidad · laboratorio.ia</title>
+  <link rel="stylesheet" href="/estilo.css">
+</head>
+<body>
+  <div class="app">
+    <main class="principal">
+      <header class="barra">
+        <button class="icono-btn" onclick="window.history.back()" aria-label="Volver">←</button>
+        <span class="estado-gw" title="laboratorio.ia">LABORATOR<span class="punto-rojo">.</span>IA</span>
+      </header>
+      <section class="mensajes">
+        <h1>Aviso de privacidad integral</h1>
+        <p class="tenue">Última actualización: 23 de noviembre de 2026</p>
+
+        <h2>Quién es responsable de tus datos</h2>
+        <p>[NOMBRE O RAZÓN SOCIAL], con domicilio en [DOMICILIO] («laboratorio.ia»), es
+        responsable del tratamiento de tus datos personales conforme a la Ley Federal de
+        Protección de Datos Personales en Posesión de los Particulares. Contacto de privacidad:
+        <a href="mailto:laborator.ia123@proton.me">laborator.ia123@proton.me</a>.</p>
+
+        <h2>Para qué usamos tus datos</h2>
+        <p><strong>Finalidades necesarias</strong> (sin ellas no podemos darte el servicio): crear y
+        proteger tu cuenta, guardar tus conversaciones para que las sigas, generar las respuestas,
+        aplicar los créditos de tu plan, cobrar la suscripción y enviarte correos de la cuenta
+        (por ejemplo, para restablecer la contraseña).</p>
+        <p><strong>Finalidades opcionales:</strong> ninguna. No usamos tus datos para publicidad,
+        no los vendemos y no hacemos perfiles comerciales.</p>
+
+        <h2>1. Qué datos guardamos</h2>
+        <ul>
+          <li><strong>Cuenta:</strong> tu email y un hash de tu contraseña (nunca la contraseña en claro).</li>
+          <li><strong>Conversaciones:</strong> tus mensajes, respuestas y la memoria del chat.</li>
+          <li><strong>Skills y preferencias:</strong> las que creas o ajustas.</li>
+          <li><strong>Claves de proveedores:</strong> cifradas con AES-GCM antes de guardarse.</li>
+          <li><strong>Imágenes generadas:</strong> en el almacén KV, accesibles solo por tu cuenta.</li>
+          <li><strong>Uso:</strong> cuántos créditos gastas cada día y cada mes, para aplicar los límites de tu plan.</li>
+          <li><strong>Seguridad:</strong> la IP desde la que intentas entrar, solo para limitar intentos fallidos (se borra en minutos).</li>
+        </ul>
+        <p><strong>Datos sensibles:</strong> no los pedimos. Si escribes en el chat datos de salud
+        u otros datos sensibles tuyos, al hacerlo nos das tu consentimiento expreso para
+        guardarlos y procesarlos solo para responderte; puedes borrarlos cuando quieras. No
+        escribas datos que identifiquen a otras personas, como pacientes.</p>
+        <p>No usamos cookies de publicidad ni rastreadores de terceros. La única cookie es la de
+        sesión, necesaria para mantenerte conectado.</p>
+
+        <h2>2. Dónde se guardan</h2>
+        <p>Todo vive en la infraestructura de <strong>Cloudflare</strong> (base de datos D1 y
+        almacén KV), en la cuenta del administrador de esta instancia. No hay copias en otros
+        servicios.</p>
+
+        <h2>3. Qué se envía a terceros</h2>
+        <p>Para generar respuestas, el texto de tu consulta se envía a <strong>Cloudflare Workers
+        AI</strong>, que ejecuta los modelos dentro de la infraestructura de Cloudflare. Si
+        conectas claves tuyas de otros proveedores (Groq, Google Gemini, OpenRouter, Mistral…),
+        las consultas que hagas con esos modelos van a ese proveedor, bajo su propia política.
+        En modo
+        <em>Investigar</em> también se consultan bases científicas públicas (PubMed, Europe PMC,
+        arXiv, Crossref…) con los términos de búsqueda.</p>
+        <p>No enviamos tu email ni tu identidad a ningún proveedor de modelos. Otros encargados que
+        tratan datos por nuestra cuenta: <strong>Cloudflare</strong> (alojamiento),
+        <strong>Stripe</strong> (cobros) y <strong>Brevo</strong> (envío de correos de la cuenta).
+        Estas transferencias son necesarias para darte el servicio y no requieren tu
+        consentimiento adicional.</p>
+
+        <h2>4. Pagos y suscripciones</h2>
+        <p>Los pagos con tarjeta los procesa <strong>Stripe</strong>, que recibe tu email y los
+        datos de la tarjeta directamente. <strong>Nosotros nunca vemos ni almacenamos números de
+        tarjeta.</strong> De tu suscripción guardamos solo el plan, su estado, la fecha de fin del
+        periodo y los identificadores de cliente y suscripción de Stripe, para saber qué cuota te
+        corresponde.</p>
+
+        <h2>5. Entrenamiento de modelos</h2>
+        <p>Tus conversaciones <strong>no</strong> se usan para entrenar modelos de terceros. Si
+        activas «Entrenar tu propio modelo», los datos SFT/DPO se generan a partir de tu actividad
+        y permanecen en tu cuenta; tú decides si los exportas.</p>
+
+        <h2>6. Cuánto tiempo</h2>
+        <p>Los datos se conservan mientras la cuenta esté activa. Las sesiones caducan a los 30
+        días. Puedes borrar conversaciones individuales en cualquier momento, y al borrar tu cuenta
+        se eliminan todos tus datos de inmediato. Los registros de cobro los conserva Stripe el
+        tiempo que exija la ley fiscal.</p>
+
+        <h2>7. Tus derechos</h2>
+        <p>Tienes derecho a <strong>acceder</strong> a tus datos, <strong>rectificarlos</strong>,
+        <strong>cancelarlos</strong> u <strong>oponerte</strong> a su uso (derechos ARCO), y a
+        revocar tu consentimiento. Desde la app puedes hacerlo tú mismx en Ajustes → Tus datos:
+        «Descargar mis datos» (acceso) y «Borrar mi cuenta» (cancelación). Para cualquier otra
+        solicitud escribe a <a href="mailto:laborator.ia123@proton.me">laborator.ia123@proton.me</a>
+        con tu email de cuenta y lo que pides; respondemos en un máximo de 20 días hábiles. Si no
+        quedas conforme, puedes acudir a la autoridad de protección de datos.</p>
+
+        <h2>8. Seguridad</h2>
+        <p>Las contraseñas se almacenan con hash y sal. Las claves de API se cifran con AES-GCM
+        usando un secreto del servidor. Todo el tráfico va por HTTPS. Aun así, ningún sistema es
+        infalible: no escribas en el chat datos que no quieras que se almacenen.</p>
+
+        <h2>9. Menores</h2>
+        <p>El servicio es solo para mayores de 18 años y no recogemos datos de menores a
+        sabiendas.</p>
+
+        <h2>Cookies</h2>
+        <p>Usamos una sola cookie, la de sesión, para mantenerte conectadx. No usamos cookies de
+        publicidad ni de analítica de terceros.</p>
+
+        <h2>Cambios a este aviso</h2>
+        <p>Si cambiamos este aviso lo publicaremos aquí con su fecha y, si el cambio es relevante,
+        te avisaremos en la app.</p>
+
+        <h2>10. Alternativa autoalojada</h2>
+        <p>Si prefieres que ningún dato salga de tu control, despliega tu propia copia: el código es
+        MIT y está en <a href="https://github.com/ReserchLab/lab-ia" target="_blank" rel="noopener">GitHub</a>.
+        También funciona en el teléfono con Termux, sin nube.</p>
+
+        <p style="margin-top:28px"><a href="/terminos">← Términos de servicio</a></p>
+        <p class="tenue" style="font-size:12px;margin-top:24px">ResearchLab AI</p>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

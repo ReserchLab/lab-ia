@@ -14,7 +14,7 @@
       document.querySelector('meta[name=theme-color]').content = t === 'claro' ? '#f5f5f2' : '#000000';
     } catch (e) { /* sin almacenamiento: noche */ }
   </script>
-  <title>laboratorio.ia</title>
+  <title>laboratorio.ia v1.5.1</title>
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" href="/icono.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/fuentes/fuentes.css">
@@ -24,20 +24,21 @@
   <!-- Acceso con PIN (equipos de la red) -->
   <section id="acceso" class="acceso" hidden>
     <div class="acceso-caja">
-      <div class="logo grande" aria-hidden="true">LABORATORIO<i></i>IA</div>
-      <h1 class="dot">laboratorio.ia</h1>
-      <p class="tenue" id="acceso-texto">Escribe el PIN que aparece en el teléfono<br>(Ajustes → Conexión, o en la terminal de <code>lab</code>).</p>
+      <div class="logo grande" aria-hidden="true">LABORATOR<span class="punto-rojo">.</span>IA</div>
+      <p id="acceso-texto" class="tenue" style="font-size:14px;margin:0 0 12px"></p>
       <form id="form-pin" autocomplete="off">
         <input id="pin" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="••••••" aria-label="PIN" required>
         <button class="btn primario" type="submit">Entrar</button>
       </form>
-      <form id="form-cuenta" hidden>
+      <!-- Cuenta en la nube (email + contraseña) -->
+      <form id="form-cuenta" autocomplete="off" hidden>
         <input id="cuenta-email" type="email" placeholder="email" autocomplete="username" required>
-        <input id="cuenta-pass" type="password" placeholder="contraseña (mín. 8)" autocomplete="current-password" minlength="8" required>
-        <button class="btn primario" id="cuenta-boton" type="submit">Entrar</button>
-        <button class="enlace-acceso" id="cuenta-cambiar" type="button" hidden>¿No tienes cuenta? Crear una</button>
+        <input id="cuenta-pass" type="password" placeholder="contraseña" autocomplete="current-password" required>
+        <button class="btn primario" type="submit" id="cuenta-boton">Entrar</button>
+        <button class="enlace-acceso" id="cuenta-cambiar" type="button">¿No tienes cuenta? Crear una</button>
       </form>
       <p id="pin-error" class="error" role="alert"></p>
+      <p class="slogan tenue" id="slogan-final">De científicxs, para científicxs</p>
     </div>
   </section>
 
@@ -45,13 +46,16 @@
     <!-- Barra lateral: conversaciones -->
     <aside id="lateral" class="lateral" aria-label="Conversaciones">
       <div class="lateral-cab">
-        <div class="logo" aria-hidden="true">LABORATORIO<i></i>IA</div>
+        <div class="logo" aria-hidden="true">LABORATOR<span class="punto-rojo">.</span>IA</div>
         <button class="icono-btn solo-movil" data-accion="cerrar-lateral" aria-label="Cerrar">✕</button>
+        <button class="icono-btn solo-escritorio" data-accion="plegar-lateral" aria-label="Ocultar la columna" title="Ocultar la columna">⟨</button>
       </div>
       <button class="btn nuevo" data-accion="nueva">＋ Nueva conversación</button>
       <input id="buscar-conv" class="buscar" type="search" placeholder="Buscar conversaciones">
       <nav id="lista-conv" class="lista-conv"></nav>
-      <div class="lateral-pie">
+      <section id="pie-plan" class="pie-plan" aria-label="Tu lab y tus créditos"></section>
+      <div class="lateral-pie" style="flex-wrap:wrap">
+        <button class="enlace-pie" data-accion="instrucciones">📖 Ayuda</button>
         <button class="enlace-pie" data-accion="skills">◇ Skills</button>
         <button class="enlace-pie" data-accion="ajustes">⚙ Ajustes</button>
       </div>
@@ -60,6 +64,7 @@
 
     <main class="principal">
       <header class="barra">
+        <button id="btn-desplegar" class="icono-btn solo-escritorio" data-accion="plegar-lateral" aria-label="Mostrar la columna" title="Mostrar la columna" hidden>☰</button>
         <button class="icono-btn solo-movil" data-accion="abrir-lateral" aria-label="Conversaciones">
           <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="5" cy="7" r="1.6"/><circle cx="12" cy="7" r="1.6"/><circle cx="19" cy="7" r="1.6"/><circle cx="5" cy="17" r="1.6"/><circle cx="12" cy="17" r="1.6"/></svg>
         </button>
@@ -75,11 +80,7 @@
       <section id="mensajes" class="mensajes" aria-live="polite"></section>
 
       <footer class="redactor">
-        <div class="modos" role="tablist" aria-label="Modo">
-          <button role="tab" data-modo="chat" class="modo">Chat</button>
-          <button role="tab" data-modo="investigar" class="modo">Investigar</button>
-          <button role="tab" data-modo="imagen" class="modo">Imagen</button>
-        </div>
+        <div class="modos" role="tablist" aria-label="Motor" id="motores"></div>
         <form id="form-msg" class="caja-msg">
           <textarea id="texto" rows="1" placeholder="Pregunta lo que quieras…" enterkeyhint="send"></textarea>
           <button id="enviar" class="enviar" type="submit" aria-label="Enviar">
@@ -90,10 +91,13 @@
         <div class="chips">
           <button class="chip chip-combinar" id="chip-combinar" data-accion="combinar" hidden>⧉ <span>Combinar</span></button>
           <button class="chip" id="chip-fuentes" data-accion="fuentes" hidden>⌕ <span>Fuentes</span></button>
-          <button class="chip" id="chip-tamano" data-accion="tamano" hidden>▭ <span>Cuadrada</span></button>
           <button class="chip" id="chip-modelo" data-accion="modelo">◈ <span>auto</span></button>
+          <input type="file" id="adjunto" multiple hidden>
+          <button class="chip" data-accion="adjunto" aria-label="Adjuntar documentos" title="Adjuntar PDF, Word, ODT, texto o datos (hasta 5)">📎 <span>Adjuntar</span></button>
         </div>
-      </footer>
+        <div id="adjuntos-lista" class="adjuntos-lista" hidden></div>
+        <div id="acciones-doc" class="acciones-doc" hidden></div>
+        <div id="visor-adjunto" class="visor-adjunto" hidden></div>
     </main>
   </div>
 
@@ -101,7 +105,7 @@
   <div id="hoja-velo" class="hoja-velo" hidden></div>
   <section id="hoja" class="hoja" role="dialog" aria-modal="true" hidden>
     <div class="hoja-asa"></div>
-    <header class="hoja-cab"><h2 id="hoja-titulo"></h2><button class="icono-btn" data-accion="cerrar-hoja" aria-label="Cerrar">✕</button></header>
+    <header class="hoja-cab"><button class="icono-btn" id="hoja-btn-atras" aria-label="Volver" hidden>‹</button><h2 id="hoja-titulo"></h2><button class="icono-btn" id="hoja-btn-inicio" data-accion="cerrar-hoja" aria-label="Inicio" title="Volver al chat" hidden>⌂</button><button class="icono-btn" data-accion="cerrar-hoja" aria-label="Cerrar">✕</button></header>
     <div id="hoja-cuerpo" class="hoja-cuerpo"></div>
   </section>
 
@@ -110,6 +114,8 @@
 
   <script src="/vendor/qrcode.js"></script>
   <script src="/md.js"></script>
-  <script src="/app.js"></script>
+  <script src="/adjuntos.js?v=20261124"></script>
+  <script src="/exportar.js?v=20261108-1200"></script>
+  <script src="/app.js?v=20261124"></script>
 </body>
 </html>

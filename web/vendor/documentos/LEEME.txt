@@ -1,0 +1,4 @@
+Librerías para leer documentos en el navegador (se cargan solo al adjuntar):
+- pdf.js 4.10.38 (legacy build), Mozilla — Apache-2.0
+- mammoth 1.13.0 — BSD-2-Clause
+- JSZip 3.10.1 — MIT o GPLv3 (se usa bajo MIT)

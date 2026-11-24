@@ -1,16 +1,26 @@
 {
   "name": "lab-ia",
-  "version": "1.4.0",
+  "version": "1.6.0",
   "private": true,
   "description": "laboratorio.ia: chat, investigación científica verificada e imágenes con IA. En tu Cloudflare o en tu teléfono.",
   "type": "module",
   "scripts": {
     "build": "node nube/empaquetar-skills.mjs",
     "deploy": "wrangler deploy",
-    "telefono": "node servidor/servidor.mjs"
+    "telefono": "node servidor/servidor.mjs",
+    "deploy:produccion": "wrangler deploy -c wrangler.produccion.jsonc",
+    "landing": "wrangler pages deploy landing --project-name labia-ciencia",
+    "prueba": "node nube/empaquetar-skills.mjs && esbuild nube/src/index.js --bundle --format=esm --platform=node --external:'cloudflare:*' --loader:.py=text --banner:js=\"import{createRequire as __cr}from'module';const require=__cr(import.meta.url);\" --outfile=pruebas/.worker.mjs --log-level=error && node --no-warnings pruebas/humo.mjs",
+    "local": "npm run prueba && node --no-warnings pruebas/servidor-local.mjs"
   },
   "devDependencies": {
-    "wrangler": "4.145.0"
+    "wrangler": "4.145.0",
+    "esbuild": "0.25.10"
   },
-  "license": "MIT"
+  "license": "MIT",
+  "dependencies": {
+    "mammoth": "1.13.0",
+    "stripe": "17.7.0",
+    "unpdf": "1.9.1"
+  }
 }

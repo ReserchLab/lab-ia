@@ -63,23 +63,32 @@ export async function rutasComunes(nucleo, { almacen, skills, tareas }, pet) {
     return { archivo: { nombre: `laboratorio-ia-${ex[1]}-${new Date().toISOString().slice(0, 10)}.jsonl`, tipo: 'application/x-ndjson; charset=utf-8', texto: aJsonl(filas) } };
   }
 
-  const mv = ruta.match(/^\/api\/mensajes\/([\w-]+)\/(verificar|revision|valoracion)$/);
+  const mv = ruta.match(/^\/api\/mensajes\/([\w-]+)\/(verificar|revision|valoracion|ampliar)$/);
   if (mv) {
     const m = await almacen.mensaje(mv[1]);
     if (!m) return error(404, 'No existe el mensaje');
-    const datos = await pet.cuerpo();
     if (mv[2] === 'verificar' && metodo === 'POST') {
+      const datos = await pet.cuerpo();
       if (!nucleo.metaDe(m).fuentes?.length) return error(400, 'Esta respuesta no tiene fuentes');
       return ok({ verificacion: await nucleo.verificarMensaje(m, datos.completa === true) });
     }
-    if (mv[2] === 'revision' && metodo === 'PATCH') return ok({ revision: await nucleo.revisarMensaje(m, datos) });
-    if (mv[2] === 'valoracion' && metodo === 'PATCH') return ok(await nucleo.valorarMensaje(m, datos));
+    if (mv[2] === 'revision' && metodo === 'PATCH') return ok({ revision: await nucleo.revisarMensaje(m, await pet.cuerpo()) });
+    if (mv[2] === 'valoracion' && metodo === 'PATCH') return ok(await nucleo.valorarMensaje(m, await pet.cuerpo()));
+    // Ampliar: pide al modelo que desarrolle más una respuesta ya dada.
+    if (mv[2] === 'ampliar' && metodo === 'POST') {
+      if (!m.contenido?.trim()) return error(400, 'Esta respuesta no tiene texto que ampliar');
+      return ok(await nucleo.ampliarMensaje(m));
+    }
   }
 
   if (ruta === '/api/conversaciones' && metodo === 'GET') return ok(await almacen.conversaciones());
   const cv = ruta.match(/^\/api\/conversaciones\/([\w-]+)$/);
   if (cv && metodo === 'GET') {
     const c = await almacen.conversacion(cv[1]);
+    // El texto extraído de los documentos solo lo necesita el modelo: al navegador va la ficha.
+    for (const m of c?.mensajes || []) {
+      if (Array.isArray(m.meta?.adjuntos)) m.meta.adjuntos = m.meta.adjuntos.map(({ texto, ...ficha }) => ({ ...ficha, caracteres: texto?.length || 0 }));
+    }
     return c ? ok(c) : error(404, 'No existe');
   }
   if (cv && metodo === 'PATCH') {
