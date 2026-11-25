@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Nueva contraseña · laboratorio.ia</title>
+  <link rel="stylesheet" href="/estilo.css">
+</head>
+<body>
+  <div class="app">
+    <main class="principal">
+      <header class="barra">
+        <a class="icono-btn" href="/" aria-label="Volver">←</a>
+        <span class="estado-gw" title="laboratorio.ia">LABORATOR<span class="punto-rojo">.</span>IA</span>
+      </header>
+      <section class="mensajes">
+        <h1>Elige una contraseña nueva</h1>
+        <form id="form" style="display:grid;gap:12px;max-width:360px">
+          <input type="password" id="pass" placeholder="Contraseña nueva (mínimo 8)"
+                 autocomplete="new-password" minlength="8" required>
+          <input type="password" id="pass2" placeholder="Repite la contraseña"
+                 autocomplete="new-password" minlength="8" required>
+          <button class="btn primario" type="submit">Guardar contraseña</button>
+          <p id="error" style="color:var(--rojo);font-size:13px;margin:0"></p>
+        </form>
+        <p class="tenue" style="font-size:12px;margin-top:20px">
+          El enlace solo sirve una vez y caduca una hora después de pedirlo. Al guardar se cierran
+          todas las sesiones abiertas de tu cuenta.
+        </p>
+      </section>
+    </main>
+  </div>
+  <script>
+    const token = new URLSearchParams(location.search).get('token') || '';
+    const error = document.getElementById('error');
+    const form = document.getElementById('form');
+    if (!token) {
+      form.style.display = 'none';
+      error.textContent = 'Este enlace no es válido. Pide otro desde «No recuerdo mi contraseña».';
+      error.style.display = 'block';
+    }
+    form.addEventListener('submit', async ev => {
+      ev.preventDefault();
+      const pass = document.getElementById('pass').value;
+      if (pass.length < 8) { error.textContent = 'La contraseña necesita al menos 8 caracteres.'; return; }
+      if (pass !== document.getElementById('pass2').value) { error.textContent = 'Las dos contraseñas no coinciden.'; return; }
+      const boton = form.querySelector('button');
+      boton.disabled = true;
+      error.textContent = '';
+      try {
+        const r = await fetch('/api/cuenta/restablecer', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ token, password: pass }),
+        });
+        const datos = await r.json();
+        if (!r.ok) throw new Error(datos.error || 'No se pudo cambiar la contraseña');
+        location.href = '/';
+      } catch (e) {
+        error.textContent = e.message;
+        boton.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,526 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Admin - laboratorio.ia</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: system-ui, -apple-system, sans-serif; background: #0f0f0f; color: #e0e0e0; padding: 20px; }
+    h1 { color: #fff; margin-bottom: 20px; display: flex; align-items: center; gap: 10px; }
+    h2 { color: #fff; margin: 20px 0 10px; font-size: 14px; text-transform: uppercase; letter-spacing: 1px; color: #888; }
+    .card { background: #1a1a1a; border-radius: 8px; padding: 15px; margin-bottom: 15px; border: 1px solid #2a2a2a; }
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-bottom: 20px; }
+    .stat-card { background: #1a1a1a; border-radius: 8px; padding: 15px; border: 1px solid #2a2a2a; }
+    .stat-value { font-size: 32px; font-weight: bold; color: #4ade80; }
+    .stat-value.warn { color: #f59e0b; }
+    .stat-value.danger { color: #ef4444; }
+    .stat-label { font-size: 11px; color: #666; text-transform: uppercase; letter-spacing: 1px; margin-top: 4px; }
+    .stat-sub { font-size: 11px; color: #555; margin-top: 2px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13px; }
+    th, td { padding: 10px; text-align: left; border-bottom: 1px solid #2a2a2a; }
+    th { color: #666; font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: 1px; }
+    th.num { text-align: right; }
+    td.num { text-align: right; color: #aaa; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 10px; font-weight: 600; }
+    .badge-admin { background: #f59e0b; color: #000; }
+    .badge-user { background: #3b82f6; color: #fff; }
+    .badge-demo { background: #6b7280; color: #fff; }
+    .btn { display: inline-flex; align-items: center; gap: 5px; padding: 7px 14px; border-radius: 6px; border: none; cursor: pointer; font-size: 12px; font-weight: 500; transition: opacity 0.2s; }
+    .btn:hover { opacity: 0.85; }
+    .btn-primary { background: #3b82f6; color: #fff; }
+    .btn-danger { background: #dc2626; color: #fff; }
+    .btn-success { background: #16a34a; color: #fff; }
+    .btn-outline { background: transparent; color: #aaa; border: 1px solid #333; }
+    .error { color: #ef4444; margin: 10px 0; }
+    .success { color: #4ade80; margin: 10px 0; }
+    .loading { color: #666; text-align: center; padding: 40px; }
+    .empty { color: #555; text-align: center; padding: 20px; font-size: 13px; }
+    #login-form { max-width: 380px; margin: 60px auto; }
+    #login-form input { width: 100%; padding: 10px 12px; margin: 6px 0 16px; border: 1px solid #333; border-radius: 6px; background: #1a1a1a; color: #fff; font-size: 14px; }
+    #login-form input:focus { outline: none; border-color: #3b82f6; }
+    #login-form button { width: 100%; padding: 10px; }
+    .hidden { display: none !important; }
+    .header-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+    .header-right { display: flex; gap: 10px; align-items: center; }
+    .user-badge { font-size: 12px; color: #888; }
+    .tab-bar { display: flex; gap: 5px; margin-bottom: 15px; border-bottom: 1px solid #2a2a2a; padding-bottom: 0; }
+    .tab { padding: 8px 16px; color: #666; cursor: pointer; border-bottom: 2px solid transparent; font-size: 13px; transition: all 0.2s; }
+    .tab:hover { color: #aaa; }
+    .tab.active { color: #4ade80; border-bottom-color: #4ade80; }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+    .model-tag { display: inline-block; padding: 2px 6px; background: #2a2a2a; border-radius: 4px; font-size: 11px; color: #aaa; margin-right: 4px; }
+    .progress-bar { height: 4px; background: #2a2a2a; border-radius: 2px; overflow: hidden; margin-top: 5px; }
+    .progress-fill { height: 100%; background: #4ade80; border-radius: 2px; }
+    .progress-fill.warn { background: #f59e0b; }
+    .progress-fill.danger { background: #ef4444; }
+    .alert { padding: 10px 14px; border-radius: 6px; margin-bottom: 15px; font-size: 13px; }
+    .alert-warning { background: #451a03; border: 1px solid #f59e0b; color: #fcd34d; }
+    .alert-info { background: #1e3a5f; border: 1px solid #3b82f6; color: #93c5fd; }
+    .alert-success { background: #14532d; border: 1px solid #4ade80; color: #86efac; }
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+    @media (max-width: 700px) { .two-col { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div id="login-form">
+    <h1>🔐 Admin Access</h1>
+    <p style="color:#666; margin-bottom:20px; font-size:13px;">Ingrese sus credenciales de administrador</p>
+    <input type="email" id="admin-email" placeholder="Email" autocomplete="email">
+    <input type="password" id="admin-pass" placeholder="Contraseña" autocomplete="current-password">
+    <button class="btn btn-primary" onclick="login()" style="width:100%;padding:10px;">Iniciar sesión</button>
+    <p id="login-error" class="error" style="margin-top:12px;font-size:13px;"></p>
+  </div>
+
+  <div id="dashboard" class="hidden">
+    <div class="header-bar">
+      <h1>📊 laboratorio.ia <span style="font-size:13px;color:#555;font-weight:normal;">Admin Panel</span></h1>
+      <div class="header-right">
+        <span class="user-badge" id="user-info"></span>
+        <button class="btn btn-outline" onclick="logout()">Salir</button>
+      </div>
+    </div>
+
+    <div id="alerts-container"></div>
+
+    <div class="stats-grid" id="stats-grid">
+      <div class="stat-card">
+        <div class="stat-value" id="stat-users">-</div>
+        <div class="stat-label">Usuarios</div>
+        <div class="stat-sub" id="stat-users-hoy"></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="stat-convs">-</div>
+        <div class="stat-label">Conversaciones</div>
+        <div class="stat-sub" id="stat-convs-hoy"></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="stat-msgs">-</div>
+        <div class="stat-label">Mensajes</div>
+        <div class="stat-sub" id="stat-msgs-hoy"></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="stat-sessions">-</div>
+        <div class="stat-label">Sesiones activas</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="stat-wai">-</div>
+        <div class="stat-label">Workers AI</div>
+        <div class="stat-sub" id="stat-wai-status"></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="stat-reg">-</div>
+        <div class="stat-label">Registro</div>
+        <div class="stat-sub">público/privado</div>
+      </div>
+    </div>
+
+    <div class="tab-bar">
+      <div class="tab active" onclick="switchTab('users')">👥 Usuarios</div>
+      <div class="tab" onclick="switchTab('models')">🤖 Modelos usados</div>
+      <div class="tab" onclick="switchTab('convs')">💬 Conversaciones</div>
+      <div class="tab" onclick="switchTab('settings')">⚙️ Ajustes</div>
+    </div>
+
+    <!-- USERS TAB -->
+    <div id="tab-users" class="tab-content active">
+      <div class="card">
+        <h2>👥 Usuarios registrados</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Email</th>
+              <th>Rol</th>
+              <th class="num">Conv.</th>
+              <th class="num">Msgs</th>
+              <th>Registrado</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="users-table"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- MODELS TAB -->
+    <div id="tab-models" class="tab-content">
+      <div class="card">
+        <h2>🤖 Uso de modelos por mensaje</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Modelo</th>
+              <th class="num">Mensajes</th>
+              <th>Porcentaje</th>
+            </tr>
+          </thead>
+          <tbody id="models-table"></tbody>
+        </table>
+        <p style="color:#555;font-size:11px;margin-top:10px;">* Solo se muestran los modelos detectados en metadatos de mensajes</p>
+      </div>
+      <div class="two-col" style="margin-top:15px;">
+        <div class="card">
+          <h2>📊 Resumen por proveedor</h2>
+          <div id="provider-summary"></div>
+        </div>
+        <div class="card">
+          <h2>🔧 Recomendaciones</h2>
+          <div id="recommendations"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CONVERSATIONS TAB -->
+    <div id="tab-convs" class="tab-content">
+      <div class="card">
+        <h2>💬 Últimas conversaciones</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Usuario</th>
+              <th>Título</th>
+              <th>Skills</th>
+              <th class="num">Mensajes</th>
+              <th>Fecha</th>
+            </tr>
+          </thead>
+          <tbody id="convs-table"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- SETTINGS TAB -->
+    <div id="tab-settings" class="tab-content">
+      <div class="card">
+        <h2>⚙️ Configuración del sistema</h2>
+        <div style="margin:15px 0;">
+          <label style="display:flex;align-items:center;gap:10px;cursor:pointer;">
+            <input type="checkbox" id="reg-open" onchange="toggleRegistration(this.checked)">
+            <span>Permitir registro público de nuevos usuarios</span>
+          </label>
+          <p style="color:#666;font-size:12px;margin-left:28px;margin-top:5px;" id="reg-status-text"></p>
+        </div>
+        <div style="margin:15px 0;">
+          <button class="btn btn-danger" onclick="clearAllCache()">🗑️ Limpiar cache de modelos</button>
+          <p style="color:#666;font-size:12px;margin-top:5px;">Elimina la cache de modelos por usuario (se regenera automáticamente)</p>
+        </div>
+        <div style="margin:15px 0;">
+          <button class="btn btn-outline" onclick="exportData()">📥 Exportar datos (JSON)</button>
+        </div>
+      </div>
+      <div class="card">
+        <h2>ℹ️ Información del sistema</h2>
+        <table>
+          <tr><td style="color:#666;width:160px;">Versión Worker</td><td id="info-version">-</td></tr>
+          <tr><td style="color:#666;">Repo</td><td><a href="https://github.com/ReserchLab/lab-ia" target="_blank" style="color:#3b82f6;">ReserchLab/lab-ia</a></td></tr>
+          <tr><td style="color:#666;">Base de datos</td><td>D1 (lab-ia)</td></tr>
+          <tr><td style="color:#666;">Storage imágenes</td><td>KV (MEDIA)</td></tr>
+          <tr><td style="color:#666;">Workers AI</td><td id="info-wai">-</td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API = '/api';
+    let isAdmin = false;
+
+    // Check existing session
+    fetch(`${API}/estado`)
+      .then(r => r.json())
+      .then(data => {
+        if (data.autorizado && data.usuario?.rol === 'admin') {
+          isAdmin = true;
+          showDashboard(data.usuario.email);
+        } else {
+          document.getElementById('login-form').classList.remove('hidden');
+        }
+      })
+      .catch(() => {
+        document.getElementById('login-form').classList.remove('hidden');
+      });
+
+    async function login() {
+      const email = document.getElementById('admin-email').value;
+      const pass = document.getElementById('admin-pass').value;
+      const errEl = document.getElementById('login-error');
+      errEl.textContent = '';
+
+      try {
+        const r = await fetch(`${API}/cuenta/entrar`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password: pass }),
+          credentials: 'same-origin'
+        });
+        const d = await r.json();
+        if (d.ok) {
+          isAdmin = true;
+          showDashboard(email);
+        } else {
+          errEl.textContent = d.error || 'Credenciales incorrectas';
+        }
+      } catch (e) {
+        errEl.textContent = 'Error de conexión';
+      }
+    }
+
+    async function showDashboard(email) {
+      document.getElementById('login-form').classList.add('hidden');
+      document.getElementById('dashboard').classList.remove('hidden');
+      document.getElementById('user-info').textContent = `👤 ${email}`;
+
+      await Promise.all([loadStats(), loadUsers(), loadModels(), loadConversations()]);
+    }
+
+    async function loadStats() {
+      try {
+        const d = await fetch(`${API}/admin/stats`).then(r => r.json());
+
+        document.getElementById('stat-users').textContent = d.users || 0;
+        document.getElementById('stat-users-hoy').textContent = (d.hoy?.nuevos || 0) + ' hoy';
+        document.getElementById('stat-convs').textContent = d.conversaciones || 0;
+        document.getElementById('stat-convs-hoy').textContent = (d.hoy?.nuevas_conv || 0) + ' hoy';
+        document.getElementById('stat-msgs').textContent = d.mensajes || 0;
+        document.getElementById('stat-msgs-hoy').textContent = (d.hoy?.nuevos_msgs || 0) + ' hoy';
+        document.getElementById('stat-sessions').textContent = d.sesiones_activas || 0;
+
+        const waiEl = document.getElementById('stat-wai');
+        const waiStatusEl = document.getElementById('stat-wai-status');
+        if (d.workersai_agotado) {
+          waiEl.className = 'stat-value danger';
+          waiStatusEl.textContent = 'Cuota agotada';
+          waiStatusEl.style.color = '#ef4444';
+        } else {
+          waiEl.className = 'stat-value';
+          waiStatusEl.textContent = 'Disponible';
+          waiStatusEl.style.color = '#4ade80';
+        }
+
+        // Load registration status
+        const estado = await fetch(`${API}/estado`).then(r => r.json());
+        document.getElementById('stat-reg').textContent = estado.registroAbierto ? 'Abierto' : 'Cerrado';
+        document.getElementById('reg-open').checked = estado.registroAbierto;
+        document.getElementById('reg-status-text').textContent = estado.registroAbierto ? 'Los usuarios pueden registrarse libremente' : 'Solo el administrador puede crear cuentas';
+
+        // Show alerts
+        const alerts = [];
+        if (d.workersai_agotado) {
+          alerts.push('<div class="alert alert-warning">⚠️ Cuota de Workers AI agotada. Los usuarios necesitarán claves de otros proveedores.</div>');
+        }
+        if ((d.hoy?.nuevos || 0) > 0) {
+          alerts.push(`<div class="alert alert-success">✅ ${d.hoy.nuevos} usuario(s) nuevo(s) registrado(s) hoy</div>`);
+        }
+        document.getElementById('alerts-container').innerHTML = alerts.join('');
+
+        // System info
+        document.getElementById('info-version').textContent = '1.5.0';
+        document.getElementById('info-wai').textContent = d.workersai_agotado ? 'Agotado' : 'Activo';
+
+      } catch (e) {
+        console.error('Failed to load stats', e);
+      }
+    }
+
+    async function loadUsers() {
+      try {
+        const d = await fetch(`${API}/admin/users`).then(r => r.json());
+        const tbody = document.getElementById('users-table');
+        tbody.innerHTML = '';
+
+        if (!d.users?.length) {
+          tbody.innerHTML = '<tr><td colspan="6" class="empty">No hay usuarios registrados</td></tr>';
+          return;
+        }
+
+        d.users.forEach(u => {
+          const tr = document.createElement('tr');
+          const created = u.creado ? new Date(u.creado).toLocaleDateString('es') : '-';
+          const badgeClass = u.rol === 'admin' ? 'badge-admin' : 'badge-user';
+          tr.innerHTML = `
+            <td>${esc(u.email)}</td>
+            <td><span class="badge ${badgeClass}">${u.rol}</span></td>
+            <td class="num">${u.conversaciones || 0}</td>
+            <td class="num">${u.mensajes || 0}</td>
+            <td>${created}</td>
+            <td>
+              ${u.rol !== 'admin' ? `<button class="btn btn-danger" onclick="deleteUser('${u.id}', '${esc(u.email)}')" style="padding:4px 8px;font-size:11px;">Eliminar</button>` : '<span style="color:#555;font-size:11px;">—</span>'}
+            </td>
+          `;
+          tbody.appendChild(tr);
+        });
+      } catch (e) {
+        console.error('Failed to load users', e);
+      }
+    }
+
+    async function loadModels() {
+      try {
+        const d = await fetch(`${API}/admin/messages`).then(r => r.json());
+        const tbody = document.getElementById('models-table');
+        tbody.innerHTML = '';
+
+        const modelos = d.modelos || [];
+        const total = modelos.reduce((s, m) => s + (m.cnt || 0), 0);
+
+        if (!modelos.length) {
+          tbody.innerHTML = '<tr><td colspan="3" class="empty">No hay datos de modelos disponibles</td></tr>';
+        } else {
+          modelos.forEach(m => {
+            const pct = total > 0 ? Math.round((m.cnt / total) * 100) : 0;
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+              <td><span class="model-tag">${esc(m.modelo || 'unknown')}</span></td>
+              <td class="num">${m.cnt}</td>
+              <td>
+                <div class="progress-bar"><div class="progress-fill ${pct > 50 ? 'danger' : pct > 25 ? 'warn' : ''}" style="width:${pct}%"></div></div>
+                <div style="font-size:11px;color:#666;">${pct}%</div>
+              </td>
+            `;
+            tbody.appendChild(tr);
+          });
+        }
+
+        // Provider summary
+        const providers = {};
+        modelos.forEach(m => {
+          const prov = (m.modelo || '').split('/')[0];
+          providers[prov] = (providers[prov] || 0) + (m.cnt || 0);
+        });
+        const provEl = document.getElementById('provider-summary');
+        provEl.innerHTML = Object.entries(providers)
+          .sort((a, b) => b[1] - a[1])
+          .map(([p, c]) => `<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #2a2a2a;font-size:12px;"><span style="color:#aaa;">${esc(p)}</span><span style="color:#fff;">${c}</span></div>`)
+          .join('') || '<p style="color:#555;font-size:12px;">Sin datos</p>';
+
+        // Recommendations
+        const recs = [];
+        if (total === 0) {
+          recs.push('<div class="alert alert-info">💡 No hay mensajes con metadatos de modelo. Los usuarios no están usando modelos específicos.</div>');
+        }
+        const waiAgotado = d.workersai_agotado;
+        if (waiAgotado) {
+          recs.push('<div class="alert alert-warning">⚠️ Workers AI está agotado. Sugiere a los usuarios añadir claves de Stability AI, NVIDIA o Hugging Face.</div>');
+        }
+        if (modelos.length === 0) {
+          recs.push('<div class="alert alert-info">💡 Para mejorar el tracking de modelos, se puede agregar un campo "modelo" a la tabla mensajes.</div>');
+        }
+        document.getElementById('recommendations').innerHTML = recs.join('') || '<p style="color:#555;font-size:12px;">Todo parece estar en orden.</p>';
+
+      } catch (e) {
+        console.error('Failed to load models', e);
+      }
+    }
+
+    async function loadConversations() {
+      try {
+        const d = await fetch(`${API}/admin/conversations`).then(r => r.json());
+        const tbody = document.getElementById('convs-table');
+        tbody.innerHTML = '';
+
+        if (!d.conversations?.length) {
+          tbody.innerHTML = '<tr><td colspan="5" class="empty">No hay conversaciones</td></tr>';
+          return;
+        }
+
+        d.conversations.forEach(c => {
+          const tr = document.createElement('tr');
+          const created = c.creada ? new Date(c.creada).toLocaleDateString('es') : '-';
+          const skill = c.skill ? `<span class="model-tag">${esc(c.skill)}</span>` : '<span style="color:#555;">—</span>';
+          tr.innerHTML = `
+            <td>${esc(c.email || 'N/A')}</td>
+            <td>${esc((c.titulo || '').slice(0, 50))}${(c.titulo || '').length > 50 ? '...' : ''}</td>
+            <td>${skill}</td>
+            <td class="num">${c.mensaje_count || 0}</td>
+            <td>${created}</td>
+          `;
+          tbody.appendChild(tr);
+        });
+      } catch (e) {
+        console.error('Failed to load conversations', e);
+      }
+    }
+
+    async function toggleRegistration(checked) {
+      try {
+        await fetch(`${API}/cuenta/registro-abierto`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ abierto: checked }),
+          credentials: 'same-origin'
+        });
+        document.getElementById('reg-status-text').textContent = checked ? 'Los usuarios pueden registrarse libremente' : 'Solo el administrador puede crear cuentas';
+      } catch (e) {
+        console.error('Failed to toggle registration', e);
+      }
+    }
+
+    async function deleteUser(userId, email) {
+      if (!confirm(`¿Eliminar usuario "${email}" y todos sus datos? Esta acción no se puede deshacer.`)) return;
+
+      try {
+        const r = await fetch(`${API}/admin/users/${userId}`, {
+          method: 'DELETE',
+          credentials: 'same-origin'
+        });
+        const d = await r.json();
+        if (d.ok) {
+          loadUsers();
+          loadStats();
+        } else {
+          alert(d.error || 'No se pudo eliminar el usuario');
+        }
+      } catch (e) {
+        alert('Error al eliminar usuario');
+      }
+    }
+
+    async function clearAllCache() {
+      if (!confirm('¿Limpiar toda la cache de modelos? Se regenerará automáticamente.')) return;
+      try {
+        await fetch(`${API}/entrenamiento/sinteticos`, { method: 'DELETE', credentials: 'same-origin' });
+        alert('Cache limpiada');
+      } catch (e) {
+        alert('Error al limpiar cache');
+      }
+    }
+
+    async function exportData() {
+      try {
+        const [users, convs, msgs] = await Promise.all([
+          fetch(`${API}/admin/users`).then(r => r.json()),
+          fetch(`${API}/admin/conversations`).then(r => r.json()),
+          fetch(`${API}/admin/messages`).then(r => r.json())
+        ]);
+        const data = { exported: new Date().toISOString(), users, conversations: convs, messages: msgs };
+        const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `lab-ia-admin-${new Date().toISOString().slice(0,10)}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+      } catch (e) {
+        alert('Error al exportar');
+      }
+    }
+
+    function switchTab(name) {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+      document.querySelector(`.tab:nth-child(${['users','models','convs','settings'].indexOf(name)+1})`).classList.add('active');
+      document.getElementById(`tab-${name}`).classList.add('active');
+    }
+
+    function logout() {
+      fetch(`${API}/cuenta/salir`, { method: 'POST', credentials: 'same-origin' });
+      location.reload();
+    }
+
+    function esc(s) {
+      return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+  </script>
+</body>
+</html>

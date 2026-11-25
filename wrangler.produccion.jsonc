@@ -21,7 +21,9 @@
   "ai": { "binding": "AI" },
   "d1_databases": [{ "binding": "DB", "database_name": "lab-ia", "database_id": "dbfce5ed-9f41-4039-a082-3bdab4ffd50c" }],
   "kv_namespaces": [{ "binding": "MEDIA", "id": "3dee04488a39486197a279d7a9700b26" }],
-  "vars": { "REPO": "https://github.com/ReserchLab/lab-ia" },
+  // MODO_COMERCIAL "no" (decisión del 2026-11-25): lxs usuarixs siguen con los modelos de hoy hasta
+  // contratar Workers Paid. Para activarlo, cámbialo a "si" (o bórralo: se activa solo con Stripe).
+  "vars": { "REPO": "https://github.com/ReserchLab/lab-ia", "MODO_COMERCIAL": "no" },
   "triggers": { "crons": ["* * * * *"] },
   "rules": [{ "type": "Text", "globs": ["**/*.py"], "fallthrough": true }],
   "observability": { "enabled": true, "logs": { "enabled": true, "invocation_logs": true } }

@@ -1,6 +1,6 @@
 import './red.js';
 import { COSTES, MONEDAS, PLANES, PLANES_PAGADOS, anotar, canjear, catalogoPlanes, crearCodigo, guardarSuscripcion, planDe, porSuscripcionStripe, revisar, uso } from "./planes.js";
-import { crearGateway, modoComercial } from "./proveedores.js";
+import { crearGateway } from "./proveedores.js";
 import { LIMITES, asegurarInvitado, consumir, esDemo, rutaBloqueada } from "./demo.js";
 import { AlmacenD1, tareasD1 } from "./almacen.js";
 import { SkillsD1 } from "./skills.js";
@@ -843,7 +843,8 @@ var index_default = {
         if (!usuario) return json2({ error: { message: "Clave de laboratorio.ia no válida (labia-…)", type: "authentication_error" } }, 401);
         // La API es parte de los planes Laboratorio e Instituto, y gasta créditos como el chat.
         const { plan } = await planDe(env, usuario);
-        if (modoComercial(env) && !PLANES_CON_API.includes(plan)) {
+        // Con pagos activos, la API es parte de los planes (aparte del modo comercial, que trata de proveedores).
+        if (env.STRIPE_SECRET_KEY && !PLANES_CON_API.includes(plan)) {
           return json2({ error: { message: "La API de laboratorio.ia está incluida en los planes Laboratorio e Instituto.", type: "insufficient_quota" } }, 403);
         }
         if (request.method === "POST") {
