@@ -30,10 +30,25 @@ async function sha256(texto) {
   return hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(texto)));
 }
 
-async function hashContrasena(contrasena, sal = b64(crypto.getRandomValues(new Uint8Array(16)))) {
+// PBKDF2-SHA256 con 600 000 iteraciones (recomendación OWASP). El hash guardado lleva el número
+// de iteraciones: p2$<iteraciones>$<b64>. Los hashes sin prefijo son del esquema anterior (20 000).
+async function derivarContrasena(contrasena, sal, iteraciones) {
   const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(contrasena), "PBKDF2", false, ["deriveBits"]);
-  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: desdeB64(sal), iterations: ITERACIONES }, base, 256);
-  return { hash: b64(bits), sal };
+  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: desdeB64(sal), iterations: iteraciones }, base, 256);
+  return b64(bits);
+}
+
+async function hashContrasena(contrasena, sal = b64(crypto.getRandomValues(new Uint8Array(16)))) {
+  return { hash: `p2$${ITERACIONES}$${await derivarContrasena(contrasena, sal, ITERACIONES)}`, sal };
+}
+
+// { ok, antiguo }: antiguo = hash del esquema anterior, hay que volver a guardarlo al entrar.
+async function verificarContrasena(contrasena, sal, guardado) {
+  const m = /^p2\$(\d+)\$(.+)$/.exec(guardado || "");
+  const iteraciones = m ? Number(m[1]) : 2e4;
+  const esperado = m ? m[2] : guardado;
+  const calculado = await derivarContrasena(contrasena, sal, iteraciones);
+  return { ok: Boolean(esperado) && iguales(calculado, esperado), antiguo: !m };
 }
 
 function aleatorio(bytes = 24) {
@@ -55,6 +70,6 @@ let hex = (bytes) => [...new Uint8Array(bytes)].map((b2) => b2.toString(16).padS
 
 let claveCache = null;
 
-let ITERACIONES = 2e4;
+const ITERACIONES = 1e5; // máximo que admite PBKDF2 en Cloudflare Workers
 
-export { aleatorio, cifrar, descifrar, hashContrasena, iguales, sha256 };
+export { aleatorio, cifrar, descifrar, hashContrasena, iguales, sha256, verificarContrasena };

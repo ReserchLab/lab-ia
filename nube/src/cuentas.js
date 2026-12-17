@@ -1,4 +1,4 @@
-import { aleatorio, cifrar, descifrar, hashContrasena, iguales, sha256 } from "./cifrado.js";
+import { aleatorio, cifrar, descifrar, hashContrasena, iguales, sha256, verificarContrasena } from "./cifrado.js";
 
 var DIAS_SESION = 30;
 
@@ -65,8 +65,9 @@ async function registrar(env, email, contrasena) {
 
 async function entrar(env, email, contrasena) {
   const u2 = await env.DB.prepare("SELECT id, hash, sal FROM usuarios WHERE email = ?").bind(String(email || "").trim().toLowerCase()).first();
-  const { hash } = await hashContrasena(String(contrasena || ""), u2?.sal || "AAAAAAAAAAAAAAAAAAAAAA==");
-  if (!u2 || !iguales(hash, u2.hash)) throw Object.assign(new Error("Email o contraseña incorrectos"), { estado: 400 });
+  const v = await verificarContrasena(String(contrasena || ""), u2?.sal || "AAAAAAAAAAAAAAAAAAAAAA==", u2?.hash);
+  if (!u2 || !v.ok) throw Object.assign(new Error("Email o contraseña incorrectos"), { estado: 400 });
+  if (v.antiguo) await actualizarHash(env, u2.id, String(contrasena || ""), u2.sal);
   await env.DB.prepare("DELETE FROM sesiones WHERE expira < ?").bind(Date.now()).run();
   return crearSesion(env, u2.id);
 }
@@ -146,11 +147,17 @@ async function limpiarIntentos(env, clave) {
   await env.DB.prepare("DELETE FROM cuotas WHERE clave = ?").bind(clave).run();
 }
 
+async function actualizarHash(env, id, contrasena, sal) {
+  const { hash } = await hashContrasena(contrasena, sal);
+  await env.DB.prepare("UPDATE usuarios SET hash = ? WHERE id = ?").bind(hash, id).run();
+}
+
 // ── Derechos ARCO: exportar y borrar la cuenta ──────────────────────────────
 async function comprobarContrasena(env, usuarioId, contrasena) {
-  const u2 = await env.DB.prepare("SELECT hash, sal FROM usuarios WHERE id = ?").bind(usuarioId).first();
-  const { hash } = await hashContrasena(String(contrasena || ""), u2?.sal || "AAAAAAAAAAAAAAAAAAAAAA==");
-  if (!u2 || !iguales(hash, u2.hash)) throw Object.assign(new Error("La contraseña no es correcta"), { estado: 400 });
+  const u2 = await env.DB.prepare("SELECT id, hash, sal FROM usuarios WHERE id = ?").bind(usuarioId).first();
+  const v = await verificarContrasena(String(contrasena || ""), u2?.sal || "AAAAAAAAAAAAAAAAAAAAAA==", u2?.hash);
+  if (!u2 || !v.ok) throw Object.assign(new Error("La contraseña no es correcta"), { estado: 400 });
+  if (v.antiguo) await actualizarHash(env, u2.id, String(contrasena || ""), u2.sal);
 }
 
 /** Todo lo que guardamos de una persona, en JSON legible. Sin hashes, tokens ni claves. */
