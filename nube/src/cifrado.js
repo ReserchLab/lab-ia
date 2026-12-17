@@ -70,6 +70,6 @@ let hex = (bytes) => [...new Uint8Array(bytes)].map((b2) => b2.toString(16).padS
 
 let claveCache = null;
 
-const ITERACIONES = 6e5;
+const ITERACIONES = 1e5; // máximo que admite PBKDF2 en Cloudflare Workers
 
 export { aleatorio, cifrar, descifrar, hashContrasena, iguales, sha256, verificarContrasena };
