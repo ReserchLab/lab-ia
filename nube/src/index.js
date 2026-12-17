@@ -871,7 +871,12 @@ var index_default = {
         if (!apk.ok) return Response.redirect(`${env.REPO}/releases/latest/download/lab.ia.apk`, 302);
         return new Response(apk.body, { headers: { "Content-Type": "application/vnd.android.package-archive", "Content-Disposition": `attachment; filename="laboratorio.ia-${APK.version}.apk"`, "Cache-Control": "no-store" } });
       }
-      const resp = await env.ASSETS.fetch(request);
+      const esAdminRuta = ruta === "/admin030690" || ruta === "/admin030690/";
+      const resp0 = esAdminRuta ? await env.ASSETS.fetch(new Request(new URL("/app/", request.url))) : await env.ASSETS.fetch(request);
+      const extM = ((ruta.match(/\.[a-z0-9]+$/i) || [""])[0]).toLowerCase();
+      const TIPOS = { ".html": "text/html; charset=utf-8", ".js": "application/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml", ".json": "application/json", ".webmanifest": "application/manifest+json", ".woff2": "font/woff2", ".png": "image/png", ".jpg": "image/jpeg", ".ico": "image/x-icon" };
+      const tipoM = TIPOS[extM] || (!extM && (ruta === "/home" || ruta.endsWith("/")) ? TIPOS[".html"] : null);
+      const resp = resp0.ok && tipoM && resp0.headers.get("content-type") !== tipoM ? new Response(resp0.body, { status: resp0.status, headers: (() => { const h = new Headers(resp0.headers); h.set("Content-Type", tipoM); return h; })() }) : resp0;
       const ct2 = resp.headers.get("content-type") || "";
       if (ct2.includes("text/html")) {
         const h2 = new Headers(resp.headers);

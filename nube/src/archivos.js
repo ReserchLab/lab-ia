@@ -56,14 +56,35 @@ async function procesarArchivo(buffer, nombre, tipoMime) {
   return { error: `Tipo de archivo no soportado: ${tipoMime || ext}`, tipo: ext, nombre };
 }
 
+// Solo páginas públicas http(s): impide que el servidor lea localhost, redes privadas o metadatos (SSRF).
+function urlSegura(texto) {
+  let u;
+  try { u = new URL(String(texto || "").trim()); } catch { return null; }
+  if (u.protocol !== "https:" && u.protocol !== "http:") return null;
+  if (u.username || u.password) return null;
+  const h = u.hostname.toLowerCase().replace(/^\[|\]$/g, "");
+  if (!h || h === "localhost" || /\.(localhost|local|internal|localdomain)$/.test(h)) return null;
+  if (h.includes(":")) return null;
+  const m = h.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+  if (m) {
+    const a = Number(m[1]), b = Number(m[2]);
+    if (a === 0 || a === 10 || a === 127 || a >= 224 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127)) return null;
+  }
+  return u;
+}
+
 async function leerUrl(url, max = 5e4) {
+  const destino = urlSegura(url);
+  if (!destino) return { error: "URL no permitida: solo páginas públicas http(s)", url };
   try {
-    const res = await fetch(url, {
+    const res = await fetch(destino.href, {
+      redirect: "manual",
       headers: {
         "User-Agent": "Mozilla/5.0 (compatible; laboratorio.ia/1.0; +https://laborator-ia.pages.dev)"
       },
       signal: AbortSignal.timeout(15e3)
     });
+    if (res.status >= 300 && res.status < 400) return { error: "Redirección no seguida por seguridad", url };
     if (!res.ok) return { error: `HTTP ${res.status}`, url };
     const tipo = res.headers.get("content-type") || "";
     let texto = "";
